@@ -1,0 +1,178 @@
+@page "/admin"
+@using NexStoreIndustrial.Core.Services
+@using NexStoreIndustrial.Core.Models
+@using NexStoreIndustrial.Server.Services
+@inject IUserService UserService
+@inject IApplicationService ApplicationService
+@inject NavigationManager NavigationManager
+@inject AuthenticationService AuthenticationService
+
+<PageTitle>后台管理中心</PageTitle>
+
+<div class="min-h-screen font-sans @(IsDarkMode ? "dark bg-slate-900 text-slate-100" : "bg-[#F8FAFC] text-slate-800")">
+    <!-- 顶部导航栏 -->
+    <header class="@(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200") sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2 cursor-pointer">
+                <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">N</div>
+                <span class="font-bold text-lg tracking-tight text-slate-900">NexStore工业平台</span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="text-sm font-medium">
+                    <span class="@(IsDarkMode ? "text-white" : "text-slate-700")">欢迎, </span>
+                    <span class="text-blue-600">@Username</span>
+                </div>
+                <button @onclick="Logout" class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-medium transition-colors">
+                    退出登录
+                </button>
+            </div>
+        </div>
+    </header>
+    
+    <!-- 主体内容区域 -->
+    <div class="flex">
+        <!-- 侧边导航 -->
+        <aside class="w-64 @(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200") border-r h-screen fixed left-0 top-16 overflow-y-auto z-30">
+            <nav class="p-4">
+                <div class="space-y-1">
+                    <a href="/admin" class="flex items-center gap-3 px-3 py-2 bg-blue-600 text-white rounded-lg font-medium">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="3" rx="2" ry="2"/><path d="M2 21h20"/><path d="M6 11v4"/><path d="M10 11v4"/><path d="M14 11v4"/><path d="M18 11v4"/></svg>
+                        仪表盘
+                    </a>
+                    <a href="/admin/users" class="flex items-center gap-3 px-3 py-2 @(IsDarkMode ? "text-slate-300 hover:bg-slate-700" : "text-slate-600 hover:bg-slate-100") rounded-lg font-medium transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        用户管理
+                    </a>
+                    <a href="/admin/apps" class="flex items-center gap-3 px-3 py-2 @(IsDarkMode ? "text-slate-300 hover:bg-slate-700" : "text-slate-600 hover:bg-slate-100") rounded-lg font-medium transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                        应用管理
+                    </a>
+                </div>
+            </nav>
+        </aside>
+        
+        <!-- 主内容区域 -->
+        <main class="flex-1 ml-64 p-8">
+            <div class="text-3xl font-bold mb-6">仪表盘</div>
+        
+            <!-- 统计卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="@(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-gray-200") rounded-xl p-6 shadow-lg">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-sm @(IsDarkMode ? "text-slate-400" : "text-slate-500") mb-1">用户总数</p>
+                            <h3 class="text-3xl font-bold">@UserCount</h3>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-600"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="@(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-gray-200") rounded-xl p-6 shadow-lg">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-sm @(IsDarkMode ? "text-slate-400" : "text-slate-500") mb-1">应用总数</p>
+                            <h3 class="text-3xl font-bold">@AppCount</h3>
+                        </div>
+                        <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-600"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="@(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-gray-200") rounded-xl p-6 shadow-lg">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-sm @(IsDarkMode ? "text-slate-400" : "text-slate-500") mb-1">更新日志</p>
+                            <h3 class="text-3xl font-bold">@UpdateCount</h3>
+                        </div>
+                        <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-purple-600"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 12v6"/><path d="M9.17 15.3a1 1 0 1 0 1.66 1.2"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 最近动态 -->
+            <div class="@(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-gray-200") rounded-xl p-6 shadow-lg">
+                <h2 class="text-xl font-bold mb-4">最近动态</h2>
+                <div class="space-y-4">
+                    <div class="flex items-start gap-4">
+                        <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-blue-600"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                        <div>
+                            <p class="font-medium">系统初始化完成</p>
+                            <p class="text-sm @(IsDarkMode ? "text-slate-400" : "text-slate-500")">管理后台已就绪</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-600"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                        </div>
+                        <div>
+                            <p class="font-medium">初始用户已创建</p>
+                            <p class="text-sm @(IsDarkMode ? "text-slate-400" : "text-slate-500")">管理员账户可用</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+@code {
+    private string Username { get; set; } = "Admin";
+    private int UserCount { get; set; } = 1;
+    private int AppCount { get; set; } = 0;
+    private int UpdateCount { get; set; } = 0;
+    private bool IsDarkMode { get; set; } = false;
+    
+    private async Task Logout()
+    {
+        // 通过 AuthenticationService 执行登出逻辑
+        await AuthenticationService.LogoutAsync();
+    }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        // 注意OnInitializedAsync是在服务器端执行的，不能直接调用JavaScript互操作
+        // 相关的客户端初始化应该在OnAfterRenderAsync中执行
+    }
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // 检查用户登录状态
+            var user = await AuthenticationService.GetCurrentUserAsync();
+            if (user == null)
+            {
+                // 如果未登录，跳转到首页
+                NavigationManager.NavigateTo("/");
+                return;
+            }
+            
+            Username = user.Username;
+            
+            // 加载统计数据
+            var users = await UserService.GetAllUsersAsync();
+            var apps = await ApplicationService.GetAllApplicationsAsync();
+            
+            UserCount = users.Count();
+            AppCount = apps.Count();
+            
+            // 计算更新日志数量
+            foreach (var app in apps)
+            {
+                var logs = await ApplicationService.GetUpdateLogsAsync(app.Id);
+                UpdateCount += logs.Count();
+            }
+            
+            // 通知UI更新
+            StateHasChanged();
+        }
+    }
+}

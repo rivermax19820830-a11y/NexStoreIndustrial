@@ -1,0 +1,41 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "NexStoreIndustrial.Core/1.0.0": {
+        "dependencies": {
+          "SqlSugar": "5.1.4.153"
+        },
+        "runtime": {
+          "NexStoreIndustrial.Core.dll": {}
+        }
+      },
+      "SqlSugar/5.1.4.153": {
+        "runtime": {
+          "lib/SqlSugar.dll": {
+            "assemblyVersion": "5.1.4.153",
+            "fileVersion": "5.1.4.153"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "NexStoreIndustrial.Core/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "SqlSugar/5.1.4.153": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Jfz4dqAHXToSNNS5DlXcGwyRZR9lnV69WYPFXZ+2HOBmLCX0kH7oKnr1beS1h+1N69DYfDtAs1+qhuB60Zua/g==",
+      "path": "sqlsugar/5.1.4.153",
+      "hashPath": "sqlsugar.5.1.4.153.nupkg.sha512"
+    }
+  }
+}

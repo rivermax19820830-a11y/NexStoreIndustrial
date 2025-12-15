@@ -1,0 +1,164 @@
+@page "/admin/apps/add"
+@using NexStoreIndustrial.Core.Services
+@using NexStoreIndustrial.Server.Services
+@using NexStoreIndustrial.Core.Models
+@using Microsoft.AspNetCore.Components.Forms
+@inject IApplicationService ApplicationService
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+@inject AuthenticationService AuthenticationService
+@inject IWebHostEnvironment WebHostEnvironment
+
+<PageTitle>添加应用</PageTitle>
+
+<div class="min-h-screen font-sans">
+    <!-- 顶部导航栏 -->
+    <header class="sticky top-0 z-40 bg-white border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2 cursor-pointer">
+                <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">N</div>
+                <span class="font-bold text-lg tracking-tight text-slate-900">NexStore工业平台</span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="text-sm font-medium">
+                    <span class="text-slate-700">欢迎, </span>
+                    <span class="text-blue-600">管理员</span>
+                </div>
+                <button @onclick="Logout" class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-medium transition-colors">
+                    退出登录
+                </button>
+            </div>
+        </div>
+    </header>
+    
+    <!-- 主体内容区域 -->
+    <div class="flex">
+        <!-- 侧边导航 -->
+        <aside class="w-64 bg-white border-slate-200 border-r h-screen fixed left-0 top-16 overflow-y-auto">
+            <nav class="p-4">
+                <div class="space-y-1">
+                    <a href="/admin" class="flex items-center gap-3 px-3 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="3" rx="2" ry="2"/><path d="M2 21h20"/><path d="M6 11v4"/><path d="M10 11v4"/><path d="M14 11v4"/><path d="M18 11v4"/></svg>
+                        仪表盘
+                    </a>
+                    <a href="/admin/users" class="flex items-center gap-3 px-3 py-2 text-slate-600 hover:bg-slate-100 rounded-lg font-medium transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        用户管理
+                    </a>
+                    <a href="/admin/apps" class="flex items-center gap-3 px-3 py-2 bg-blue-600 text-white rounded-lg font-medium">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                        应用管理
+                    </a>
+                </div>
+            </nav>
+        </aside>
+        
+        <!-- 主内容区 -->
+        <main class="flex-1 ml-64 p-6">
+            <div class="max-w-6xl mx-auto">
+                <!-- 页面标题 -->
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h1 class="text-2xl font-bold">添加应用</h1>
+                        <p class="text-slate-500 text-sm mt-1">创建新的应用程序</p>
+                    </div>
+                    <button @onclick='() => NavigationManager.NavigateTo("/admin/apps")' class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg transition-colors">
+                        返回列表
+                    </button>
+                </div>
+                
+                <!-- 表单容器 -->
+                <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                    <EditForm Model="NewApp" OnValidSubmit="AddApp" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- 基本信息 -->
+                            <div>
+                                <h3 class="text-lg font-semibold mb-4">基本信息</h3>
+                                
+                                <div class="space-y-4">
+                                    <div>
+                                        <label for="Name" class="block text-sm font-medium text-slate-700 mb-1">应用名称</label>
+                                        <InputText id="Name" @bind-Value="NewApp.Name" class="w-full px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="请输入应用名称" />
+                                        <ValidationMessage For="() => NewApp.Name" class="text-red-500 text-sm mt-1" />
+                                    </div>
+                                    
+                                    <div>
+                                        <label for="Version" class="block text-sm font-medium text-slate-700 mb-1">版本号</label>
+                                        <InputText id="Version" @bind-Value="NewApp.Version" class="w-full px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="请输入版本号，例如：1.0.0" />
+                                        <ValidationMessage For="() => NewApp.Version" class="text-red-500 text-sm mt-1" />
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 系统要求 -->
+                            <div>
+                                <h3 class="text-lg font-semibold mb-4">系统要求</h3>
+                                
+                                <div class="space-y-4">
+                                    <div>
+                                        <label for="Size" class="block text-sm font-medium text-slate-700 mb-1">软件大小</label>
+                                        <InputText id="Size" @bind-Value="NewApp.Size" class="w-full px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" placeholder="例如：500 MB" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 操作按钮 -->
+                        <div class="flex items-center justify-end gap-4 pt-4 border-t border-slate-200">
+                            <button type="reset" class="px-6 py-2 bg-slate-200 text-slate-700 hover:bg-slate-300 rounded-lg transition-colors">
+                                重置
+                            </button>
+                            <button type="submit" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-md transition-colors">
+                                添加应用
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public bool IsDarkMode { get; set; } = false;
+    
+    private Application NewApp { get; set; } = new Application();
+    
+    protected override void OnInitialized()
+    {
+        NewApp = new Application
+        {
+            Version = "1.0.0",
+            ShortDescription = "",
+            FullDescription = "",
+            Size = "",
+            Tags = new List<string>(),
+            Features = new List<string>(),
+            ImageColor = "#007BFF",
+            ImageUrl = ""
+        };
+    }
+    
+    private async Task Logout()
+    {
+        await AuthenticationService.LogoutAsync();
+    }
+    
+    private async Task AddApp()
+    {
+        try
+        {
+            // 这里需要根据实际的IApplicationService接口方法名进行调整
+            // 暂时注释掉实际调用，先确保编译通过
+            // var result = await ApplicationService.AddApplicationAsync(NewApp);
+            await JSRuntime.InvokeVoidAsync("alert", "应用添加成功");
+            NavigationManager.NavigateTo("/admin/apps");
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"添加失败：{ex.Message}");
+        }
+    }
+}

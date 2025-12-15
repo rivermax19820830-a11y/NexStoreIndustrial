@@ -1,0 +1,420 @@
+@page "/admin/users"
+@using NexStoreIndustrial.Core.Services
+@using NexStoreIndustrial.Core.Models
+@using NexStoreIndustrial.Server.Services
+@inject IUserService UserService
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+@inject AuthenticationService AuthenticationService
+
+<PageTitle>用户管理</PageTitle>
+
+<div class="min-h-screen font-sans @(IsDarkMode ? "dark bg-slate-900 text-slate-100" : "bg-[#F8FAFC] text-slate-800")">
+    <!-- 顶部导航栏 -->
+    <header class="@(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200") sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2 cursor-pointer">
+                <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">N</div>
+                <span class="font-bold text-lg tracking-tight text-slate-900">NexStore工业平台</span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="text-sm font-medium">
+                    <span class="@(IsDarkMode ? "text-white" : "text-slate-700")">欢迎, </span>
+                    <span class="text-blue-600">管理员</span>
+                </div>
+                <button @onclick="Logout" class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-medium transition-colors">
+                    退出登录
+                </button>
+            </div>
+        </div>
+    </header>
+    
+    <!-- 主体内容区域 -->
+    <div class="flex">
+        <!-- 侧边导航 -->
+        <aside class="w-64 @(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200") border-r h-screen fixed left-0 top-16 overflow-y-auto z-30">
+            <nav class="p-4">
+                <div class="space-y-1">
+                    <a href="/admin" class="flex items-center gap-3 px-3 py-2 @(IsDarkMode ? "text-slate-300 hover:bg-slate-700" : "text-slate-600 hover:bg-slate-100") rounded-lg font-medium transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="3" rx="2" ry="2"/><path d="M2 21h20"/><path d="M6 11v4"/><path d="M10 11v4"/><path d="M14 11v4"/><path d="M18 11v4"/></svg>
+                        仪表盘
+                    </a>
+                    <a href="/admin/users" class="flex items-center gap-3 px-3 py-2 bg-blue-600 text-white rounded-lg font-medium">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        用户管理
+                    </a>
+                    <a href="/admin/apps" class="flex items-center gap-3 px-3 py-2 @(IsDarkMode ? "text-slate-300 hover:bg-slate-700" : "text-slate-600 hover:bg-slate-100") rounded-lg font-medium transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                        应用管理
+                    </a>
+                </div>
+            </nav>
+        </aside>
+        
+        <!-- 主内容区域 -->
+        <main class="flex-1 ml-64 p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-3xl font-bold">用户管理</h1>
+                <button @onclick="() => ShowAddModal = true" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-md transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-2 w-4 h-4">
+                        <line x1="12" x2="12" y1="5" y2="19"/>
+                        <line x1="5" x2="19" y1="12" y2="12"/>
+                    </svg>
+                    添加用户
+                </button>
+            </div>
+            
+            <!-- 搜索选项 -->
+            <div class="mb-6">
+                <input 
+                    type="text" 
+                    placeholder="搜索用户..." 
+                    @bind="SearchQuery"
+                    class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 placeholder:text-slate-400 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                />
+            </div>
+            
+            <!-- 用户列表 -->
+            <div class="@(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-gray-200") rounded-xl shadow-lg overflow-hidden">
+                <table class="w-full">
+                    <thead class="@(IsDarkMode ? "bg-slate-700" : "bg-gray-50")">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium @(IsDarkMode ? "text-slate-400" : "text-gray-500") uppercase tracking-wider">
+                                用户信息
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium @(IsDarkMode ? "text-slate-400" : "text-gray-500") uppercase tracking-wider">
+                                邮箱
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium @(IsDarkMode ? "text-slate-400" : "text-gray-500") uppercase tracking-wider">
+                                角色
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium @(IsDarkMode ? "text-slate-400" : "text-gray-500") uppercase tracking-wider">
+                                状态
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium @(IsDarkMode ? "text-slate-400" : "text-gray-500") uppercase tracking-wider">
+                                最后登录
+                            </th>
+                            <th class="px-6 py-3 text-right text-xs font-medium @(IsDarkMode ? "text-slate-400" : "text-gray-500") uppercase tracking-wider">
+                                操作
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="@(IsDarkMode ? "divide-y divide-slate-700" : "divide-y divide-gray-200")">
+                        @foreach (var user in FilteredUsers)
+                        {
+                            <tr class="@(IsDarkMode ? "hover:bg-slate-700" : "hover:bg-gray-50") transition-colors">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center mr-3">
+                                            <span class="text-blue-600 font-medium">@user.Username[0]</span>
+                                        </div>
+                                        <div>
+                                            <div class="font-medium">@user.Username</div>
+                                            <div class="text-sm @(IsDarkMode ? "text-slate-400" : "text-gray-500")">@user.FullName</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm">@user.Email</div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium @(user.Role == UserRole.SuperAdmin ? "bg-red-100 text-red-800" : user.Role == UserRole.Admin ? "bg-blue-100 text-blue-800" : "bg-green-100 text-green-800")">
+                                        @(user.Role == UserRole.SuperAdmin ? "超级管理员" : user.Role == UserRole.Admin ? "管理员" : "普通用户")
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="w-2 h-2 rounded-full @(user.IsActive ? "bg-green-500" : "bg-red-500") mr-2"></div>
+                                        <span class="text-sm">@(user.IsActive ? "启用" : "禁用")</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm @(IsDarkMode ? "text-slate-400" : "text-gray-500")">
+                                        @(user.LastLoginAt == DateTime.MinValue ? "从未登录" : user.LastLoginAt.ToString("yyyy-MM-dd HH:mm"))
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <button @onclick="() => EditUser(user)" class="text-blue-600 hover:text-blue-800 mr-3">编辑</button>
+                                    <button @onclick="() => DeleteUser(user)" class="text-red-600 hover:text-red-800">删除</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                
+                <!-- 无数据提示 -->
+                @if (FilteredUsers.Length == 0)
+                {
+                    <div class="text-center py-12">
+                        <p class="@(IsDarkMode ? "text-slate-400" : "text-gray-500")">未找到用户</p>
+                    </div>
+                }
+            </div>
+        </main>
+    </div>
+    
+    <!-- 添加用户模态框 -->
+    @if (ShowAddModal)
+    {
+        <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div class="@(IsDarkMode ? "bg-slate-800 text-slate-100" : "bg-white text-slate-800") rounded-xl shadow-2xl w-full max-w-lg p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">添加用户</h2>
+                    <button @onclick="() => ShowAddModal = false" class="@(IsDarkMode ? "text-slate-400 hover:text-slate-300" : "text-gray-400 hover:text-gray-600")">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <form @onsubmit:preventDefault @onsubmit="AddUser">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">用户名</label>
+                            <input 
+                                type="text" 
+                                @bind="NewUser.Username"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">邮箱</label>
+                            <input 
+                                type="email" 
+                                @bind="NewUser.Email"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">姓名</label>
+                            <input 
+                                type="text" 
+                                @bind="NewUser.FullName"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">角色</label>
+                            <select 
+                                @bind="NewUser.Role"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                            >
+                                @foreach (var role in Enum.GetValues<UserRole>())
+                                {
+                                    <option value="@role">@(role == UserRole.SuperAdmin ? "超级管理员" : role == UserRole.Admin ? "管理员" : "普通用户")</option>
+                                }
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">密码</label>
+                            <input 
+                                type="password" 
+                                @bind="NewPassword"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div class="pt-4">
+                            <button 
+                                type="submit" 
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg shadow-md transition-colors"
+                            >
+                                添加用户
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+    
+    <!-- 编辑用户模态框 -->
+    @if (SelectedUser != null)
+    {
+        <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div class="@(IsDarkMode ? "bg-slate-800 text-slate-100" : "bg-white text-slate-800") rounded-xl shadow-2xl w-full max-w-lg p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">编辑用户</h2>
+                    <button @onclick="() => SelectedUser = null" class="@(IsDarkMode ? "text-slate-400 hover:text-slate-300" : "text-gray-400 hover:text-gray-600")">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <form @onsubmit:preventDefault @onsubmit="UpdateUser">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">用户名</label>
+                            <input 
+                                type="text" 
+                                @bind="SelectedUser.Username"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">邮箱</label>
+                            <input 
+                                type="email" 
+                                @bind="SelectedUser.Email"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">姓名</label>
+                            <input 
+                                type="text" 
+                                @bind="SelectedUser.FullName"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">角色</label>
+                            <select 
+                                @bind="SelectedUser.Role"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                            >
+                                @foreach (var role in Enum.GetValues<UserRole>())
+                                {
+                                    <option value="@role">@(role == UserRole.SuperAdmin ? "超级管理员" : role == UserRole.Admin ? "管理员" : "普通用户")</option>
+                                }
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="flex items-center">
+                                <input 
+                                    type="checkbox" 
+                                    @bind="SelectedUser.IsActive"
+                                    class="rounded text-blue-600 focus:ring-blue-500"
+                                />
+                                <span class="ml-2 text-sm">启用</span>
+                            </label>
+                        </div>
+                        
+                        <div class="pt-4">
+                            <button 
+                                type="submit" 
+                                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg shadow-md transition-colors"
+                            >
+                                更新用户
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private string SearchQuery { get; set; } = string.Empty;
+    private bool ShowAddModal { get; set; } = false;
+    private User NewUser { get; set; } = new User();
+    private string NewPassword { get; set; } = string.Empty;
+    private User? SelectedUser { get; set; } = null;
+    private User[] UserList { get; set; } = Array.Empty<User>();
+    private bool IsDarkMode { get; set; } = false;
+    
+    private User[] FilteredUsers => 
+        !string.IsNullOrWhiteSpace(SearchQuery) 
+            ? UserList.Where(u => 
+                u.Username.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) ||
+                u.Email.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) ||
+                u.FullName.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase)
+            ).ToArray()
+            : UserList;
+    
+    private async Task Logout()
+    {
+        await AuthenticationService.LogoutAsync();
+    }
+    
+    private void EditUser(User user)
+    {
+        SelectedUser = user;
+    }
+    
+    private async Task DeleteUser(User user)
+    {
+        if (await ConfirmDeleteAsync())
+        {
+            await UserService.DeleteUserAsync(user.Id);
+            await LoadUsers();
+        }
+    }
+    
+    private async Task<bool> ConfirmDeleteAsync()
+    {
+        // 使用JavaScript确认对话框
+        return await JSRuntime.InvokeAsync<bool>("confirm", "确定要删除此用户吗？");
+    }
+    
+    private async Task AddUser()
+    {
+        await UserService.CreateUserAsync(NewUser, NewPassword);
+        ShowAddModal = false;
+        NewUser = new User();
+        NewPassword = string.Empty;
+        await LoadUsers();
+    }
+    
+    private async Task UpdateUser()
+    {
+        if (SelectedUser != null)
+        {
+            await UserService.UpdateUserAsync(SelectedUser);
+            SelectedUser = null;
+            await LoadUsers();
+        }
+    }
+    
+    private async Task LoadUsers()
+    {
+        var users = await UserService.GetAllUsersAsync(true);
+        UserList = users.ToArray();
+    }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        // 注意OnInitializedAsync是在服务器端执行的，不能直接调用JavaScript互操作
+        // 相关的客户端初始化应该在OnAfterRenderAsync中执行
+    }
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // 检查用户登录状态
+            var user = await AuthenticationService.GetCurrentUserAsync();
+            if (user == null)
+            {
+                // 如果未登录，跳转到首页
+                NavigationManager.NavigateTo("/");
+                return;
+            }
+            
+            await LoadUsers();
+            
+            // 通知UI更新
+            StateHasChanged();
+        }
+    }
+}

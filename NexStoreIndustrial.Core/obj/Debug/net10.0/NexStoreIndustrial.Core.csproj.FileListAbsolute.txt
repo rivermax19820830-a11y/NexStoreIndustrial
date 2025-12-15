@@ -1,0 +1,12 @@
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\bin\Debug\net10.0\NexStoreIndustrial.Core.deps.json
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\bin\Debug\net10.0\NexStoreIndustrial.Core.dll
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\bin\Debug\net10.0\NexStoreIndustrial.Core.pdb
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\obj\Debug\net10.0\NexStoreIndustrial.Core.GeneratedMSBuildEditorConfig.editorconfig
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\obj\Debug\net10.0\NexStoreIndustrial.Core.AssemblyInfoInputs.cache
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\obj\Debug\net10.0\NexStoreIndustrial.Core.AssemblyInfo.cs
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\obj\Debug\net10.0\NexStoreIndustrial.Core.csproj.CoreCompileInputs.cache
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\obj\Debug\net10.0\NexStoreIndustrial.Core.dll
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\obj\Debug\net10.0\refint\NexStoreIndustrial.Core.dll
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\obj\Debug\net10.0\NexStoreIndustrial.Core.pdb
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\obj\Debug\net10.0\ref\NexStoreIndustrial.Core.dll
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Core\obj\Debug\net10.0\NexStoreIndustrial.Core.csproj.AssemblyReference.cache

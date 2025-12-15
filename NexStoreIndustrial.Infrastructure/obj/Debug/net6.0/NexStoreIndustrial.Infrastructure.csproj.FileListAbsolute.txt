@@ -1,0 +1,15 @@
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\bin\Debug\net6.0\NexStoreIndustrial.Infrastructure.deps.json
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\bin\Debug\net6.0\NexStoreIndustrial.Infrastructure.dll
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\bin\Debug\net6.0\NexStoreIndustrial.Infrastructure.pdb
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\bin\Debug\net6.0\NexStoreIndustrial.Core.dll
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\bin\Debug\net6.0\NexStoreIndustrial.Core.pdb
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\obj\Debug\net6.0\NexStoreIndustrial.Infrastructure.csproj.AssemblyReference.cache
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\obj\Debug\net6.0\NexStoreIndustrial.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\obj\Debug\net6.0\NexStoreIndustrial.Infrastructure.AssemblyInfoInputs.cache
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\obj\Debug\net6.0\NexStoreIndustrial.Infrastructure.AssemblyInfo.cs
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\obj\Debug\net6.0\NexStoreIndustrial.Infrastructure.csproj.CoreCompileInputs.cache
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\obj\Debug\net6.0\NexStore.6B813B0A.Up2Date
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\obj\Debug\net6.0\NexStoreIndustrial.Infrastructure.dll
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\obj\Debug\net6.0\refint\NexStoreIndustrial.Infrastructure.dll
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\obj\Debug\net6.0\NexStoreIndustrial.Infrastructure.pdb
+E:\trae_projects\nexstore-industrial\NexStoreIndustrial.Infrastructure\obj\Debug\net6.0\ref\NexStoreIndustrial.Infrastructure.dll

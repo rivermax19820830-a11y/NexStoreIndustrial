@@ -1,0 +1,1246 @@
+@page "/admin/apps"
+@page "/admin"
+@using NexStoreIndustrial.Core.Services
+@using NexStoreIndustrial.Core.Models
+@using NexStoreIndustrial.Server.Services
+@using Microsoft.AspNetCore.Components.Forms
+@inject IApplicationService ApplicationService
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+@inject AuthenticationService AuthenticationService
+@inject IWebHostEnvironment WebHostEnvironment
+
+<PageTitle>应用管理</PageTitle>
+
+<div class="min-h-screen font-sans @(IsDarkMode ? "dark bg-slate-900 text-slate-100" : "bg-[#F8FAFC] text-slate-800")">
+    <!-- 顶部导航栏 -->
+    <header class="@(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200") sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2 cursor-pointer">
+                <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">N</div>
+                <span class="font-bold text-lg tracking-tight text-slate-900">NexStore工业平台</span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="text-sm font-medium">
+                    <span class="@(IsDarkMode ? "text-slate-300" : "text-slate-700")">欢迎, </span>
+                    <span class="text-blue-600">管理员</span>
+                </div>
+                <button @onclick="Logout" class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm font-medium transition-colors">
+                    退出登录
+                </button>
+            </div>
+        </div>
+    </header>
+    
+    <!-- 主体内容区域 -->
+    <div class="flex">
+        <!-- 侧边导航 -->
+        <aside class="w-64 @(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-slate-200") border-r h-screen fixed left-0 top-16 overflow-y-auto">
+            <nav class="p-4">
+                <div class="space-y-1">
+                    <a href="/admin" class="flex items-center gap-3 px-3 py-2 @(IsDarkMode ? "text-slate-300 hover:bg-slate-700" : "text-slate-600 hover:bg-slate-100") rounded-lg font-medium transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="3" rx="2" ry="2"/><path d="M2 21h20"/><path d="M6 11v4"/><path d="M10 11v4"/><path d="M14 11v4"/><path d="M18 11v4"/></svg>
+                        仪表盘
+                    </a>
+                    <a href="/admin/users" class="flex items-center gap-3 px-3 py-2 @(IsDarkMode ? "text-slate-300 hover:bg-slate-700" : "text-slate-600 hover:bg-slate-100") rounded-lg font-medium transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        用户管理
+                    </a>
+                    <a href="/admin/apps" class="flex items-center gap-3 px-3 py-2 bg-blue-600 text-white rounded-lg font-medium">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                        应用管理
+                    </a>
+                </div>
+            </nav>
+        </aside>
+        
+        <!-- 主内容区域 -->
+        <main class="flex-1 ml-64 p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-3xl font-bold">应用管理</h1>
+                <button @onclick='() => NavigationManager.NavigateTo("/admin/apps/add")' class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-md transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="inline-block mr-2 w-4 h-4">
+                        <line x1="12" x2="12" y1="5" y2="19"/>
+                        <line x1="5" x2="19" y1="12" y2="12"/>
+                    </svg>
+                    添加应用
+                </button>
+            </div>
+            
+            <!-- 过滤选项 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div>
+                    <input 
+                        type="text" 
+                        placeholder="搜索应用..." 
+                        @bind="SearchQuery"
+                        class="border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none @(IsDarkMode ? "bg-slate-700 border-slate-600 text-white placeholder:text-slate-400" : "bg-white text-slate-900 placeholder:text-slate-400")"
+                    />
+                </div>
+                <div>
+                    <select 
+                        @bind="SelectedCategory"
+                        class="border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none @(IsDarkMode ? "bg-slate-700 border-slate-600 text-white" : "bg-white text-slate-900")"
+                    >
+                        <option value="">所有分类</option>
+                        @foreach (var category in Enum.GetValues<AppCategory>().Where(c => c != AppCategory.ALL))
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <button @onclick="ResetFilters" class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white hover:bg-slate-600" : "bg-white text-slate-900 hover:bg-gray-50 border rounded-lg px-4 py-2 w-full shadow-sm transition-colors")">
+                        重置筛选
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 应用列表 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                @if (FilteredApps.Length == 0)
+                {
+                    <div class="@(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-gray-200") rounded-xl shadow-lg p-8 text-center col-span-full">
+                        <p class="@(IsDarkMode ? "text-slate-400" : "text-gray-500")">未找到应用</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var app in FilteredApps)
+                    {
+                        <div class="@(IsDarkMode ? "bg-slate-800 border-slate-700" : "bg-white border-gray-200") rounded-xl border shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
+                            <div class="h-32 bg-gradient-to-r from-blue-500 to-indigo-600 flex items-center justify-center">
+                                <div class="text-white text-4xl font-bold">@app.Name[0]</div>
+                            </div>
+                            <div class="p-6">
+                                <div class="flex justify-between items-start mb-2">
+                                    <h3 class="text-xl font-bold">@app.Name</h3>
+                                    <span class="text-xs font-semibold @(IsDarkMode ? "bg-slate-700 text-slate-300" : "bg-gray-100 text-gray-600") px-2 py-1 rounded-full">@app.Version</span>
+                                </div>
+                                <div class="@(IsDarkMode ? "text-slate-400" : "text-sm text-gray-500") mb-4 line-clamp-2">@app.ShortDescription</div>
+                                <div class="flex flex-wrap gap-2 mb-4">
+                                    <span class="text-xs font-medium @(IsDarkMode ? "bg-slate-700 text-slate-300" : "bg-gray-100 text-gray-600") px-2 py-1 rounded-full">@app.Category</span>
+                                    @if (app.Tags.Any())
+                                    {
+                                        @foreach (var tag in app.Tags.Take(2))
+                                        {
+                                            <span class="text-xs font-medium @(IsDarkMode ? "bg-slate-700 text-slate-300" : "bg-gray-100 text-gray-600") px-2 py-1 rounded-full">@tag</span>
+                                        }
+                                        @if (app.Tags.Count > 2)
+                                        {
+                                            <span class="text-xs font-medium @(IsDarkMode ? "bg-slate-700 text-slate-300" : "bg-gray-100 text-gray-600") px-2 py-1 rounded-full">+@(app.Tags.Count - 2)</span>
+                                        }
+                                    }
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <div class="@(IsDarkMode ? "text-slate-400" : "text-sm text-gray-500")">
+                                        @app.Publisher
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <button @onclick='(() => NavigationManager.NavigateTo("/admin/apps/edit/" + app.Id))' class="text-blue-600 hover:text-blue-800">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                                            </svg>
+                                            编辑
+                                        </button>
+                                        <button @onclick='(() => NavigationManager.NavigateTo("/admin/apps/update/" + app.Id))' class="text-green-600 hover:text-green-800">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+                                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                                <path d="M12 12v6"/>
+                                                <path d="M9.17 15.3a1 1 0 1 0 1.66 1.2"/>
+                                            </svg>
+                                            发布更新
+                                        </button>
+                                        <button @onclick="() => DeleteApp(app)" class="text-red-600 hover:text-red-800">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+                                                <polyline points="3 6 5 6 21 6"/>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                                <line x1="10" x2="10" y1="11" y2="17"/>
+                                                <line x1="14" x2="14" y1="11" y2="17"/>
+                                            </svg>
+                                            删除
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </main>
+    </div>
+    
+    <!-- 添加应用模态框 -->
+    @if (ShowAddModal)
+    {
+        <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div class="@(IsDarkMode ? "bg-slate-800 text-slate-100" : "bg-white text-slate-800") rounded-xl shadow-2xl w-full max-w-2xl p-6 overflow-y-auto max-h-[90vh]">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">添加应用</h2>
+                    <button @onclick="() => ShowAddModal = false" class="@(IsDarkMode ? "text-slate-400 hover:text-slate-300" : "text-gray-400 hover:text-gray-600")">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <form @onsubmit:preventDefault @onsubmit="AddApp">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">应用名称</label>
+                            <input 
+                                type="text" 
+                                @bind="NewApp.Name"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">版本</label>
+                            <input 
+                                type="text" 
+                                @bind="NewApp.Version"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">发布者</label>
+                            <input 
+                                type="text" 
+                                @bind="NewApp.Publisher"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">分类</label>
+                            <select 
+                                @bind="NewApp.Category"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                            >
+                                @foreach (var category in Enum.GetValues<AppCategory>().Where(c => c != AppCategory.ALL))
+                                {
+                                    <option value="@category">@category</option>
+                                }
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">简短描述</label>
+                            <input 
+                                type="text" 
+                                @bind="NewApp.ShortDescription"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+
+                        <!-- 新增：应用资源要求 -->
+                        <div>
+                            <label class="block text-sm font-medium mb-1">软件大小</label>
+                            <input 
+                                type="text" 
+                                @bind="NewApp.Size"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="500 MB"
+                            />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium mb-1">内存要求</label>
+                            <input 
+                                type="text" 
+                                @bind="NewApp.RAM"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="4 GB"
+                            />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium mb-1">操作系统</label>
+                            <input 
+                                type="text" 
+                                @bind="NewApp.OS"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="Windows 10+"
+                            />
+                        </div>
+
+                        <!-- 新增：自定义图标上传 -->
+                        <div>
+                            <label class="block text-sm font-medium mb-1">自定义图标</label>
+                            <div class="flex items-center gap-4">
+                                <div class="w-20 h-20 rounded-lg overflow-hidden border-2 border-dashed @(IsDarkMode ? "border-slate-600 bg-slate-700" : "border-gray-300 bg-gray-50") flex items-center justify-center">
+                                    @if (!string.IsNullOrEmpty(NewApp.IconUrl))
+                                    {
+                                        <img src="@NewApp.IconUrl" alt="图标预览" class="w-full h-full object-cover" />
+                                    }
+                                    else
+                                    {
+                                        <span class="@(IsDarkMode ? "text-slate-400" : "text-gray-400") text-sm">无图标</span>
+                                    }
+                                </div>
+                                <div>
+                                    <InputFile OnChange="OnNewAppIconChange" accept=".jpg,.jpeg,.png,.gif,.ico" class="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                                    <p class="@(IsDarkMode ? "text-slate-400" : "text-xs text-gray-500") mt-1">支持 JPG、PNG、GIF、ICO 格式，建议尺寸 256x256</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium mb-1">图标颜色</label>
+                            <input 
+                                type="text" 
+                                @bind="NewApp.ImageColor"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="bg-blue-500"
+                                title="用于生成默认图标，例如：bg-blue-500"
+                            />
+                        </div>
+
+                        <!-- 新增：多张截图上传 -->
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-1">应用截图</label>
+                            <div class="mb-4">
+                                <InputFile OnChange="OnNewAppScreenshotsChange" multiple accept=".jpg,.jpeg,.png,.gif" class="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                                <p class="@(IsDarkMode ? "text-slate-400" : "text-xs text-gray-500") mt-1">支持 JPG、PNG、GIF 格式，可多选，建议尺寸 1280x720</p>
+                                @if (NewAppUploadProgress > 0 && NewAppUploadProgress < 100)
+                                {
+                                    <div class="mt-2">
+                                        <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700">
+                                            <div class="bg-blue-600 h-2.5 rounded-full" style="width: @NewAppUploadProgress%"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-1">上传进度: @NewAppUploadProgress%</p>
+                                    </div>
+                                }
+                            </div>
+                            
+                            <!-- 截图预览 -->
+                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                                @foreach (var screenshot in NewApp.Screenshots)
+                                {
+                                    <div class="relative group">
+                                        <img src="@screenshot" alt="截图" class="w-full h-24 object-cover rounded-lg" />
+                                        <button 
+                                            @onclick="() => RemoveNewAppScreenshot(screenshot)" 
+                                            class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+                                }
+                                @if (NewApp.Screenshots.Count == 0)
+                                {
+                                    <div class="col-span-full text-center py-4 @(IsDarkMode ? "text-slate-400" : "text-gray-500")">
+                                        暂无截图
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-1">完整描述</label>
+                            <textarea 
+                                @bind="NewApp.FullDescription"
+                                rows="4"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            ></textarea>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-1">标签（用逗号分隔）</label>
+                            <input 
+                                type="text" 
+                                @bind="NewTags"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="SCADA, MES, IoT"
+                            />
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-1">功能特性（用逗号分隔）</label>
+                            <input 
+                                type="text" 
+                                @bind="NewFeatures"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="实时监控, 数据分析, 远程控制"
+                            />
+                        </div>
+                    </div>
+                    
+                    <div class="pt-6">
+                        <button 
+                            type="submit" 
+                            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg shadow-md transition-colors"
+                        >
+                            添加应用
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+    
+    <!-- 编辑应用模态框 -->
+    @if (ShowEditModal && EditedApp != null)
+    {
+        <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div class="@(IsDarkMode ? "bg-slate-800 text-slate-100" : "bg-white text-slate-800") rounded-xl shadow-2xl w-full max-w-2xl p-6 overflow-y-auto max-h-[90vh]">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">编辑应用</h2>
+                    <button @onclick="() => ShowEditModal = false" class="@(IsDarkMode ? "text-slate-400 hover:text-slate-300" : "text-gray-400 hover:text-gray-600")">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <form @onsubmit:preventDefault @onsubmit="UpdateApp">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">应用名称</label>
+                            <input 
+                                type="text" 
+                                @bind="EditedApp.Name"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">版本</label>
+                            <input 
+                                type="text" 
+                                @bind="EditedApp.Version"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">发布者</label>
+                            <input 
+                                type="text" 
+                                @bind="EditedApp.Publisher"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">分类</label>
+                            <select 
+                                @bind="EditedApp.Category"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                            >
+                                @foreach (var category in Enum.GetValues<AppCategory>().Where(c => c != AppCategory.ALL))
+                                {
+                                    <option value="@category">@category</option>
+                                }
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">简短描述</label>
+                            <input 
+                                type="text" 
+                                @bind="EditedApp.ShortDescription"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+
+                        <!-- 新增：应用资源要求 -->
+                        <div>
+                            <label class="block text-sm font-medium mb-1">软件大小</label>
+                            <input 
+                                type="text" 
+                                @bind="EditedApp.Size"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="500 MB"
+                            />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium mb-1">内存要求</label>
+                            <input 
+                                type="text" 
+                                @bind="EditedApp.RAM"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="4 GB"
+                            />
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium mb-1">操作系统</label>
+                            <input 
+                                type="text" 
+                                @bind="EditedApp.OS"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="Windows 10+"
+                            />
+                        </div>
+
+                        <!-- 新增：自定义图标上传 -->
+                        <div>
+                            <label class="block text-sm font-medium mb-1">自定义图标</label>
+                            <div class="flex items-center gap-4">
+                                <div class="w-20 h-20 rounded-lg overflow-hidden border-2 border-dashed @(IsDarkMode ? "border-slate-600 bg-slate-700" : "border-gray-300 bg-gray-50") flex items-center justify-center">
+                                    @if (!string.IsNullOrEmpty(EditedApp.IconUrl))
+                                    {
+                                        <img src="@EditedApp.IconUrl" alt="图标预览" class="w-full h-full object-cover" />
+                                    }
+                                    else
+                                    {
+                                        <span class="@(IsDarkMode ? "text-slate-400" : "text-gray-400") text-sm">无图标</span>
+                                    }
+                                </div>
+                                <div>
+                                    <InputFile OnChange="OnEditedAppIconChange" accept=".jpg,.jpeg,.png,.gif,.ico" class="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                                    <p class="@(IsDarkMode ? "text-slate-400" : "text-xs text-gray-500") mt-1">支持 JPG、PNG、GIF、ICO 格式，建议尺寸 256x256</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium mb-1">图标颜色</label>
+                            <input 
+                                type="text" 
+                                @bind="EditedApp.ImageColor"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="bg-blue-500"
+                                title="用于生成默认图标，例如：bg-blue-500"
+                            />
+                        </div>
+
+                        <!-- 新增：多张截图上传 -->
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-1">应用截图</label>
+                            <div class="mb-4">
+                                <InputFile OnChange="OnEditedAppScreenshotsChange" multiple accept=".jpg,.jpeg,.png,.gif" class="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                                <p class="@(IsDarkMode ? "text-slate-400" : "text-xs text-gray-500") mt-1">支持 JPG、PNG、GIF 格式，可多选，建议尺寸 1280x720</p>
+                                @if (EditedAppUploadProgress > 0 && EditedAppUploadProgress < 100)
+                                {
+                                    <div class="mt-2">
+                                        <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700">
+                                            <div class="bg-blue-600 h-2.5 rounded-full" style="width: @EditedAppUploadProgress%"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-1">上传进度: @EditedAppUploadProgress%</p>
+                                    </div>
+                                }
+                            </div>
+                            
+                            <!-- 截图预览 -->
+                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                                @foreach (var screenshot in EditedApp.Screenshots)
+                                {
+                                    <div class="relative group">
+                                        <img src="@screenshot" alt="截图" class="w-full h-24 object-cover rounded-lg" />
+                                        <button 
+                                            @onclick="() => RemoveEditedAppScreenshot(screenshot)" 
+                                            class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+                                }
+                                @if (EditedApp.Screenshots.Count == 0)
+                                {
+                                    <div class="col-span-full text-center py-4 @(IsDarkMode ? "text-slate-400" : "text-gray-500")">
+                                        暂无截图
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-1">完整描述</label>
+                            <textarea 
+                                @bind="EditedApp.FullDescription"
+                                rows="4"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            ></textarea>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-1">标签（用逗号分隔）</label>
+                            <input 
+                                type="text" 
+                                @bind="EditedTags"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="SCADA, MES, IoT"
+                            />
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-1">功能特性（用逗号分隔）</label>
+                            <input 
+                                type="text" 
+                                @bind="EditedFeatures"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="实时监控, 数据分析, 远程控制"
+                            />
+                        </div>
+                    </div>
+                    
+                    <div class="pt-6">
+                        <button 
+                            type="submit" 
+                            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg shadow-md transition-colors"
+                        >
+                            更新应用
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+    
+    <!-- 发布更新模态框 -->
+    @if (ShowUpdateModal && SelectedAppForUpdate != null)
+    {
+        <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div class="@(IsDarkMode ? "bg-slate-800 text-slate-100" : "bg-white text-slate-800") rounded-xl shadow-2xl w-full max-w-2xl p-6 overflow-y-auto max-h-[90vh]">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">发布更新 - @SelectedAppForUpdate.Name</h2>
+                    <button @onclick="() => ShowUpdateModal = false" class="@(IsDarkMode ? "text-slate-400 hover:text-slate-300" : "text-gray-400 hover:text-gray-600")">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" x2="6" y1="6" y2="18"/>
+                            <line x1="6" x2="18" y1="6" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <form @onsubmit:preventDefault @onsubmit="PublishUpdate">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">当前版本</label>
+                            <input 
+                                type="text" 
+                                value="@SelectedAppForUpdate.Version" 
+                                disabled
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-slate-400" : "bg-gray-100 text-gray-500 border rounded-lg px-4 py-2 w-full shadow-sm")"
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">新版本号</label>
+                            <input 
+                                type="text" 
+                                @bind="UpdateVersion"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="2.0.0"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">发布日期</label>
+                            <input 
+                                type="date" 
+                                @bind="UpdateReleaseDate"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                required
+                            />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium mb-1">更新类型</label>
+                            <select 
+                                @bind="UpdateType"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                            >
+                                <option value="Full">完整安装包</option>
+                                <option value="Incremental">增量更新包</option>
+                            </select>
+                        </div>
+                        
+                        @if (UpdateType == "Incremental")
+                        {
+                            <div>
+                                <label class="block text-sm font-medium mb-1">起始版本</label>
+                                <input 
+                                    type="text" 
+                                    @bind="IncrementalFromVersion"
+                                    class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                    placeholder="1.0.0"
+                                    required
+                                />
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-1">目标版本</label>
+                                <input 
+                                    type="text" 
+                                    @bind="IncrementalToVersion"
+                                    class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                    placeholder="2.0.0"
+                                    required
+                                />
+                            </div>
+                        }
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-1">更新日志描述</label>
+                            <textarea 
+                                @bind="UpdateDescription"
+                                rows="3"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="简要描述本次更新的主要内容"
+                                required
+                            ></textarea>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-1">更新内容（每行一条）</label>
+                            <textarea 
+                                @bind="UpdateChanges"
+                                rows="4"
+                                class="@(IsDarkMode ? "bg-slate-700 border-slate-600 text-white focus:ring-blue-500 focus:border-blue-500" : "bg-white text-slate-900 border rounded-lg px-4 py-2 w-full shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none")"
+                                placeholder="修复了某些bug\n添加了新功能\n优化了性能"
+                                required
+                            ></textarea>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium mb-1">上传安装包</label>
+                            <div class="mb-4">
+                                <InputFile OnChange="OnUpdatePackageChange" accept=".exe,.msi,.zip,.rar" class="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                                <p class="@(IsDarkMode ? "text-slate-400" : "text-xs text-gray-500") mt-1">支持 EXE、MSI、ZIP、RAR 格式</p>
+                                @if (UpdatePackageUploadProgress > 0 && UpdatePackageUploadProgress < 100)
+                                {
+                                    <div class="mt-2">
+                                        <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700">
+                                            <div class="bg-blue-600 h-2.5 rounded-full" style="width: @UpdatePackageUploadProgress%"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-1">上传进度: @UpdatePackageUploadProgress%</p>
+                                    </div>
+                                }
+                            </div>
+                            
+                            @if (!string.IsNullOrEmpty(UpdatePackageFileName))
+                            {
+                                <div class="flex items-center justify-between bg-gray-100 dark:bg-gray-700 p-3 rounded-lg">
+                                    <span class="text-sm">@UpdatePackageFileName</span>
+                                    <button 
+                                        @onclick="() => ClearUpdatePackage()" 
+                                        class="text-red-500 hover:text-red-700 text-sm"
+                                    >
+                                        移除
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    
+                    <div class="pt-6">
+                        <button 
+                            type="submit" 
+                            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg shadow-md transition-colors"
+                        >
+                            发布更新
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private string SearchQuery { get; set; } = string.Empty;
+    private AppCategory SelectedCategory { get; set; } = AppCategory.ALL;
+    private bool ShowAddModal { get; set; } = false;
+    private bool ShowEditModal { get; set; } = false;
+    private bool ShowUpdateModal { get; set; } = false;
+    private Application NewApp { get; set; } = new Application();
+    private Application? EditedApp { get; set; } = null;
+    private Application? SelectedAppForUpdate { get; set; } = null;
+    private string NewTags { get; set; } = string.Empty;
+    private string NewFeatures { get; set; } = string.Empty;
+    private string EditedTags { get; set; } = string.Empty;
+    private string EditedFeatures { get; set; } = string.Empty;
+    private Application[] AppList { get; set; } = Array.Empty<Application>();
+    private string ImagesFolder => Path.Combine(WebHostEnvironment.WebRootPath, "images");
+    private string PackagesFolder => Path.Combine(WebHostEnvironment.WebRootPath, "packages");
+    private bool IsDarkMode { get; set; } = false;
+    
+    // 上传进度
+    private int NewAppUploadProgress { get; set; } = 0;
+    private int EditedAppUploadProgress { get; set; } = 0;
+    private int UpdatePackageUploadProgress { get; set; } = 0;
+    
+    // 发布更新相关字段
+    private string UpdateVersion { get; set; } = string.Empty;
+    private DateTime UpdateReleaseDate { get; set; } = DateTime.Now;
+    private string UpdateType { get; set; } = "Full";
+    private string IncrementalFromVersion { get; set; } = string.Empty;
+    private string IncrementalToVersion { get; set; } = string.Empty;
+    private string UpdateDescription { get; set; } = string.Empty;
+    private string UpdateChanges { get; set; } = string.Empty;
+    private string UpdatePackageFileName { get; set; } = string.Empty;
+    private string UpdatePackageFilePath { get; set; } = string.Empty;
+
+    // 确保图片文件夹存在
+    private void EnsureImagesFolderExists()
+    {
+        if (!Directory.Exists(ImagesFolder))
+        {
+            Directory.CreateDirectory(ImagesFolder);
+        }
+    }
+    
+    // 确保安装包文件夹存在
+    private void EnsurePackagesFolderExists()
+    {
+        if (!Directory.Exists(PackagesFolder))
+        {
+            Directory.CreateDirectory(PackagesFolder);
+        }
+    }
+
+    // 上传新应用图标
+    private async Task OnNewAppIconChange(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file != null)
+        {
+            try
+            {
+                EnsureImagesFolderExists();
+                
+                // 生成唯一文件名
+                var fileName = $"icon_{Guid.NewGuid()}{Path.GetExtension(file.Name)}";
+                var filePath = Path.Combine(ImagesFolder, fileName);
+                
+                // 保存文件
+                using var stream = new FileStream(filePath, FileMode.Create);
+                await file.OpenReadStream().CopyToAsync(stream);
+                
+                // 更新应用的IconUrl
+                NewApp.IconUrl = $"/images/{fileName}";
+                
+                // 强制UI更新
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error uploading icon: {ex.Message}");
+                await JSRuntime.InvokeVoidAsync("alert", $"上传图标失败: {ex.Message}");
+            }
+        }
+    }
+
+    // 上传编辑应用图标
+    private async Task OnEditedAppIconChange(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file != null && EditedApp != null)
+        {
+            try
+            {
+                EnsureImagesFolderExists();
+                
+                // 生成唯一文件名
+                var fileName = $"icon_{Guid.NewGuid()}{Path.GetExtension(file.Name)}";
+                var filePath = Path.Combine(ImagesFolder, fileName);
+                
+                // 保存文件
+                using var stream = new FileStream(filePath, FileMode.Create);
+                await file.OpenReadStream().CopyToAsync(stream);
+                
+                // 更新应用的IconUrl
+                EditedApp.IconUrl = $"/images/{fileName}";
+                
+                // 强制UI更新
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error uploading icon: {ex.Message}");
+                await JSRuntime.InvokeVoidAsync("alert", $"上传图标失败: {ex.Message}");
+            }
+        }
+    }
+
+    // 上传新应用多张截图
+    private async Task OnNewAppScreenshotsChange(InputFileChangeEventArgs e)
+    {
+        var files = e.GetMultipleFiles();
+        if (files.Any())
+        {
+            try
+            {
+                EnsureImagesFolderExists();
+                NewAppUploadProgress = 0;
+                
+                int totalFiles = files.Count;
+                int uploadedFiles = 0;
+                
+                foreach (var file in files)
+                {
+                    // 生成唯一文件名
+                    var fileName = $"screenshot_{Guid.NewGuid()}{Path.GetExtension(file.Name)}";
+                    var filePath = Path.Combine(ImagesFolder, fileName);
+                    
+                    // 保存文件
+                    using var stream = new FileStream(filePath, FileMode.Create);
+                    var fileStream = file.OpenReadStream();
+                    
+                    // 计算文件大小
+                    long fileSize = fileStream.Length;
+                    long bytesRead = 0;
+                    byte[] buffer = new byte[8192];
+                    int bytesReadThisTime;
+                    
+                    // 上传进度计算
+                    while ((bytesReadThisTime = await fileStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                    {
+                        await stream.WriteAsync(buffer, 0, bytesReadThisTime);
+                        bytesRead += bytesReadThisTime;
+                        
+                        // 更新进度
+                        int fileProgress = (int)((bytesRead * 100) / fileSize);
+                        NewAppUploadProgress = (int)(((uploadedFiles * 100) + fileProgress) / totalFiles);
+                        StateHasChanged();
+                    }
+                    
+                    // 添加到截图列表
+                    NewApp.Screenshots.Add($"/images/{fileName}");
+                    uploadedFiles++;
+                }
+                
+                NewAppUploadProgress = 100;
+                StateHasChanged();
+                
+                // 重置进度
+                await Task.Delay(1000);
+                NewAppUploadProgress = 0;
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error uploading screenshots: {ex.Message}");
+                await JSRuntime.InvokeVoidAsync("alert", $"上传截图失败: {ex.Message}");
+                NewAppUploadProgress = 0;
+                StateHasChanged();
+            }
+        }
+    }
+
+    // 上传编辑应用多张截图
+    private async Task OnEditedAppScreenshotsChange(InputFileChangeEventArgs e)
+    {
+        var files = e.GetMultipleFiles();
+        if (files.Any() && EditedApp != null)
+        {
+            try
+            {
+                EnsureImagesFolderExists();
+                EditedAppUploadProgress = 0;
+                
+                int totalFiles = files.Count;
+                int uploadedFiles = 0;
+                
+                foreach (var file in files)
+                {
+                    // 生成唯一文件名
+                    var fileName = $"screenshot_{Guid.NewGuid()}{Path.GetExtension(file.Name)}";
+                    var filePath = Path.Combine(ImagesFolder, fileName);
+                    
+                    // 保存文件
+                    using var stream = new FileStream(filePath, FileMode.Create);
+                    var fileStream = file.OpenReadStream();
+                    
+                    // 计算文件大小
+                    long fileSize = fileStream.Length;
+                    long bytesRead = 0;
+                    byte[] buffer = new byte[8192];
+                    int bytesReadThisTime;
+                    
+                    // 上传进度计算
+                    while ((bytesReadThisTime = await fileStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                    {
+                        await stream.WriteAsync(buffer, 0, bytesReadThisTime);
+                        bytesRead += bytesReadThisTime;
+                        
+                        // 更新进度
+                        int fileProgress = (int)((bytesRead * 100) / fileSize);
+                        EditedAppUploadProgress = (int)(((uploadedFiles * 100) + fileProgress) / totalFiles);
+                        StateHasChanged();
+                    }
+                    
+                    // 添加到截图列表
+                    EditedApp.Screenshots.Add($"/images/{fileName}");
+                    uploadedFiles++;
+                }
+                
+                EditedAppUploadProgress = 100;
+                StateHasChanged();
+                
+                // 重置进度
+                await Task.Delay(1000);
+                EditedAppUploadProgress = 0;
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error uploading screenshots: {ex.Message}");
+                await JSRuntime.InvokeVoidAsync("alert", $"上传截图失败: {ex.Message}");
+                EditedAppUploadProgress = 0;
+                StateHasChanged();
+            }
+        }
+    }
+    
+    // 移除新应用截图
+    private void RemoveNewAppScreenshot(string screenshotUrl)
+    {
+        NewApp.Screenshots.Remove(screenshotUrl);
+        StateHasChanged();
+    }
+    
+    // 移除编辑应用截图
+    private void RemoveEditedAppScreenshot(string screenshotUrl)
+    {
+        if (EditedApp != null)
+        {
+            EditedApp.Screenshots.Remove(screenshotUrl);
+            StateHasChanged();
+        }
+    }
+    
+    // 打开发布更新模态框
+    private void OpenUpdateModal(Application app)
+    {
+        SelectedAppForUpdate = app;
+        UpdateVersion = app.Version;
+        UpdateReleaseDate = DateTime.Now;
+        UpdateType = "Full";
+        IncrementalFromVersion = app.Version;
+        IncrementalToVersion = app.Version;
+        UpdateDescription = string.Empty;
+        UpdateChanges = string.Empty;
+        UpdatePackageFileName = string.Empty;
+        UpdatePackageFilePath = string.Empty;
+        ShowUpdateModal = true;
+    }
+    
+    // 上传更新安装包
+    private async Task OnUpdatePackageChange(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file != null)
+        {
+            try
+            {
+                EnsurePackagesFolderExists();
+                UpdatePackageUploadProgress = 0;
+                
+                // 生成唯一文件名
+                var fileName = $"package_{Guid.NewGuid()}{Path.GetExtension(file.Name)}";
+                var filePath = Path.Combine(PackagesFolder, fileName);
+                
+                // 保存文件
+                using var stream = new FileStream(filePath, FileMode.Create);
+                var fileStream = file.OpenReadStream();
+                
+                // 计算文件大小
+                long fileSize = fileStream.Length;
+                long bytesRead = 0;
+                byte[] buffer = new byte[8192];
+                int bytesReadThisTime;
+                
+                // 上传进度计算
+                while ((bytesReadThisTime = await fileStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                {
+                    await stream.WriteAsync(buffer, 0, bytesReadThisTime);
+                    bytesRead += bytesReadThisTime;
+                    
+                    // 更新进度
+                    UpdatePackageUploadProgress = (int)((bytesRead * 100) / fileSize);
+                    StateHasChanged();
+                }
+                
+                // 保存文件信息
+                UpdatePackageFileName = file.Name;
+                UpdatePackageFilePath = $"/packages/{fileName}";
+                
+                UpdatePackageUploadProgress = 100;
+                StateHasChanged();
+                
+                // 重置进度
+                await Task.Delay(1000);
+                UpdatePackageUploadProgress = 0;
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error uploading package: {ex.Message}");
+                await JSRuntime.InvokeVoidAsync("alert", $"上传安装包失败: {ex.Message}");
+                UpdatePackageUploadProgress = 0;
+                StateHasChanged();
+            }
+        }
+    }
+    
+    // 清除更新安装包
+    private void ClearUpdatePackage()
+    {
+        UpdatePackageFileName = string.Empty;
+        UpdatePackageFilePath = string.Empty;
+    }
+    
+    // 发布更新
+    private async Task PublishUpdate()
+    {
+        if (SelectedAppForUpdate == null)
+            return;
+        
+        try
+        {
+            // 创建更新日志
+            var updateLog = new AppUpdateLog
+            {
+                ApplicationId = SelectedAppForUpdate.Id,
+                Version = UpdateVersion,
+                Description = UpdateDescription,
+                UpdateDate = UpdateReleaseDate,
+                Changes = UpdateChanges.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).ToList()
+            };
+            
+            // 添加更新日志
+            await ApplicationService.AddUpdateLogAsync(SelectedAppForUpdate.Id, updateLog);
+            
+            // 创建安装包信息
+            var installationPackage = new AppInstallationPackage
+            {
+                ApplicationId = SelectedAppForUpdate.Id,
+                Version = UpdateVersion,
+                PackageType = UpdateType,
+                FileUrl = UpdatePackageFilePath,
+                FileName = UpdatePackageFileName,
+                FileSize = "", // 这里可以添加文件大小计算
+                UploadDate = DateTime.Now,
+                FromVersion = UpdateType == "Incremental" ? IncrementalFromVersion : string.Empty,
+                ToVersion = UpdateType == "Incremental" ? IncrementalToVersion : string.Empty
+            };
+            
+            // 添加安装包信息
+            await ApplicationService.AddInstallationPackageAsync(SelectedAppForUpdate.Id, installationPackage);
+            
+            // 更新应用版本
+            SelectedAppForUpdate.Version = UpdateVersion;
+            await ApplicationService.UpdateApplicationAsync(SelectedAppForUpdate);
+            
+            // 关闭模态框
+            ShowUpdateModal = false;
+            
+            // 重新加载应用列表
+            await LoadApps();
+            
+            // 显示成功消息
+            await JSRuntime.InvokeVoidAsync("alert", "更新发布成功！");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error publishing update: {ex.Message}");
+            await JSRuntime.InvokeVoidAsync("alert", $"发布更新失败: {ex.Message}");
+        }
+    }
+    
+    private Application[] FilteredApps => 
+        AppList.Where(app => 
+            (string.IsNullOrWhiteSpace(SearchQuery) || 
+             app.Name.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) ||
+             app.ShortDescription.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase) ||
+             app.FullDescription.Contains(SearchQuery, StringComparison.OrdinalIgnoreCase)) &&
+            (SelectedCategory == AppCategory.ALL || app.Category == SelectedCategory)
+        ).ToArray();
+    
+    private async Task Logout()
+    {
+        await AuthenticationService.LogoutAsync();
+    }
+    
+    private void ResetFilters()
+    {
+        SearchQuery = string.Empty;
+        SelectedCategory = AppCategory.ALL;
+    }
+    
+    private void EditApp(Application app)
+    {
+        EditedApp = app;
+        EditedTags = string.Join(", ", app.Tags);
+        EditedFeatures = string.Join(", ", app.Features);
+        ShowEditModal = true;
+    }
+    
+    private async Task DeleteApp(Application app)
+    {
+        if (await ConfirmDeleteAsync())
+        {
+            await ApplicationService.DeleteApplicationAsync(app.Id);
+            await LoadApps();
+        }
+    }
+    
+    private async Task<bool> ConfirmDeleteAsync()
+    {
+        // 使用JavaScript确认对话框
+        return await JSRuntime.InvokeAsync<bool>("confirm", "确定要删除此应用吗？");
+    }
+    
+    private async Task AddApp()
+    {
+        // 处理标签和功能特性
+        NewApp.Tags = NewTags.Split(',').Select(t => t.Trim()).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
+        NewApp.Features = NewFeatures.Split(',').Select(f => f.Trim()).Where(f => !string.IsNullOrWhiteSpace(f)).ToList();
+        
+        await ApplicationService.CreateApplicationAsync(NewApp);
+        ShowAddModal = false;
+        NewApp = new Application();
+        NewTags = string.Empty;
+        NewFeatures = string.Empty;
+        await LoadApps();
+    }
+    
+    private async Task UpdateApp()
+    {
+        if (EditedApp != null)
+        {
+            // 处理标签和功能特性
+            EditedApp.Tags = EditedTags.Split(',').Select(t => t.Trim()).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
+            EditedApp.Features = EditedFeatures.Split(',').Select(f => f.Trim()).Where(f => !string.IsNullOrWhiteSpace(f)).ToList();
+            
+            await ApplicationService.UpdateApplicationAsync(EditedApp);
+            ShowEditModal = false;
+            EditedApp = null;
+            EditedTags = string.Empty;
+            EditedFeatures = string.Empty;
+            await LoadApps();
+        }
+    }
+    
+    private async Task LoadApps()
+    {
+        var apps = await ApplicationService.GetAllApplicationsAsync();
+        AppList = apps.ToArray();
+    }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadApps();
+    }
+}
